@@ -266,7 +266,7 @@ int runApplication(int argc, char** argv) {
   Clock::time_point keyframe_highlight_until{};
   bool scroll_keyframes_to_latest = false;
   fe::Config gui_config = gui::configForProject(
-      project, profile_configs->forSelection(project.selection));
+      project, profile_configs->forProject(project));
   gui::RunSnapshot snapshot;
   gui::ManualFrameExportSnapshot manual_export_snapshot;
   Clock::time_point manual_export_notice_until{};
@@ -341,7 +341,7 @@ int runApplication(int argc, char** argv) {
         gui::pathFromUtf8(input_video));
     project = loaded_project.state;
     gui_config = gui::configForProject(
-        project, profile_configs->forSelection(project.selection));
+        project, profile_configs->forProject(project));
     displayed_playhead_seconds = project.playhead_seconds;
     project_dirty = false;
     if (!loaded_project.warning.empty()) {
@@ -554,13 +554,15 @@ int runApplication(int argc, char** argv) {
             .output_directory = output_directory,
             .dialog_error = dialog_error,
             .source_fps = source_fps,
+            .custom_motion_threshold_px =
+                gui_config.trigger.main_threshold_analysis_px,
             .snapshot = snapshot,
             .preview = preview},
         project,
         workspace_height);
     if (sidebar_result.project_changed) {
       gui_config = gui::configForProject(
-          project, profile_configs->forSelection(project.selection));
+          project, profile_configs->forProject(project));
       invalidateCompletedRun();
       markProjectDirty();
     }

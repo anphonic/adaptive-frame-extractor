@@ -26,6 +26,8 @@ struct ControlSidebarView {
   std::string_view output_directory;
   std::string_view dialog_error;
   std::optional<double> source_fps;
+  // Motion threshold of the Custom sensitivity, shown under its slider.
+  double custom_motion_threshold_px{};
   const RunSnapshot& snapshot;
   const PreviewState& preview;
 };

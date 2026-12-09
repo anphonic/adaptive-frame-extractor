@@ -39,6 +39,74 @@ TEST_CASE("bundled GUI profiles preserve the current density ordering") {
   CHECK(high == expected_high);
 }
 
+TEST_CASE("custom sensitivity matches the bundled profiles and goes beyond them") {
+  const auto directory = std::filesystem::path{FRAME_EXTRACTOR_SOURCE_DIR}
+      / "configs/profiles";
+  const auto profiles = gui::ProfileConfigs::load(directory);
+  const auto custom = [&](int sensitivity) {
+    gui::ProjectState project;
+    project.selection = gui::SelectionChoice::custom;
+    project.sensitivity = sensitivity;
+    return profiles.forProject(project);
+  };
+
+  CHECK(custom(25) == profiles.forSelection(gui::SelectionChoice::low));
+  CHECK(custom(50) == profiles.forSelection(gui::SelectionChoice::medium));
+  CHECK(custom(75) == profiles.forSelection(gui::SelectionChoice::high));
+
+  // Below Low the threshold keeps the 150 -> 100 ratio. Above High it falls
+  // at twice the 100 -> 62.5 rate, so 100 is 62.5 * 0.625^2.
+  CHECK(custom(0).trigger.main_threshold_analysis_px == Catch::Approx(225.0));
+  CHECK(custom(100).trigger.main_threshold_analysis_px == Catch::Approx(24.4140625));
+  CHECK(custom(0).trigger.min_frames_since_keyframe == 4);
+  CHECK(custom(100).trigger.min_frames_since_keyframe == 1);
+  CHECK(custom(-20) == custom(0));
+  CHECK(custom(140) == custom(100));
+
+  for (int sensitivity = 1; sensitivity <= 100; ++sensitivity) {
+    const auto lower = custom(sensitivity - 1).trigger;
+    const auto higher = custom(sensitivity).trigger;
+    CHECK(higher.main_threshold_analysis_px < lower.main_threshold_analysis_px);
+    CHECK(higher.min_frames_since_keyframe <= lower.min_frames_since_keyframe);
+    CHECK(higher.max_frames_since_keyframe <= lower.max_frames_since_keyframe);
+    CHECK(higher.min_in_bounds_ratio >= lower.min_in_bounds_ratio);
+  }
+
+  gui::ProjectState medium;
+  CHECK(profiles.forProject(medium) == profiles.forSelection(gui::SelectionChoice::medium));
+}
+
+TEST_CASE("custom sensitivity is saved per video and named in the run") {
+  const auto unique = std::to_string(
+      std::chrono::steady_clock::now().time_since_epoch().count());
+  const auto directory = std::filesystem::temp_directory_path()
+      / ("frame_extractor_custom_sensitivity_" + unique);
+  const auto input_video = directory / "example.mov";
+  const gui::ProjectStore store{directory / "state"};
+
+  gui::ProjectState saved;
+  saved.selection = gui::SelectionChoice::custom;
+  saved.sensitivity = 80;
+  store.save(input_video, saved);
+  const auto loaded = store.load(input_video);
+  CHECK(loaded.selection == gui::SelectionChoice::custom);
+  CHECK(loaded.sensitivity == 80);
+
+  const auto options = gui::processOptionsForProject(loaded, "video.mov");
+  CHECK(options.selection_profile == "custom sensitivity 80");
+  CHECK_FALSE(options.fixed_frame_interval);
+
+  saved.sensitivity = 250;
+  store.save(input_video, saved);
+  CHECK(store.load(input_video).sensitivity == gui::max_sensitivity);
+
+  saved.selection = gui::SelectionChoice::medium;
+  saved.sensitivity = gui::default_sensitivity;
+  store.save(input_video, saved);
+  CHECK(store.load(input_video).sensitivity == gui::default_sensitivity);
+  std::filesystem::remove_all(directory);
+}
+
 TEST_CASE("per-video GUI project state round trips profiles and regions") {
   const auto unique = std::to_string(
       std::chrono::steady_clock::now().time_since_epoch().count());

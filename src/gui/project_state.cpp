@@ -46,6 +46,9 @@ SelectionChoice parseSelection(const std::string& value) {
   if (value == "fixed") {
     return SelectionChoice::fixed;
   }
+  if (value == "custom") {
+    return SelectionChoice::custom;
+  }
   return SelectionChoice::medium;
 }
 
@@ -90,6 +93,10 @@ ProjectState ProjectStore::load(const std::filesystem::path& input_video) const 
   if (!supportedFrameInterval(state.frame_interval)) {
     state.frame_interval = 8;
   }
+  state.sensitivity = std::clamp(
+      root["sensitivity"].as<int>(default_sensitivity),
+      min_sensitivity,
+      max_sensitivity);
   const auto image_format = root["image_format"].as<std::string>("jpg");
   if (image_format == "png") {
     state.image_format = ImageFormat::png;
@@ -141,6 +148,7 @@ void ProjectStore::save(
   root["input_video"] = canonicalKey(input_video);
   root["selection"] = selectionChoiceName(state.selection);
   root["frame_interval"] = state.frame_interval;
+  root["sensitivity"] = state.sensitivity;
   root["image_format"] = toString(state.image_format);
   root["image_bit_depth"] = state.image_bit_depth == 16 ? 16 : 8;
   root["group_keyframes_by_region"] = state.group_keyframes_by_region;
@@ -170,6 +178,8 @@ const char* selectionChoiceName(SelectionChoice selection) {
       return "high";
     case SelectionChoice::fixed:
       return "fixed";
+    case SelectionChoice::custom:
+      return "custom";
   }
   return "medium";
 }
@@ -181,6 +191,10 @@ ProcessOptions processOptionsForProject(
   options.input_label = std::move(input_label);
   options.regions = state.regions;
   options.selection_profile = selectionChoiceName(state.selection);
+  if (state.selection == SelectionChoice::custom) {
+    options.selection_profile +=
+        " sensitivity " + std::to_string(state.sensitivity);
+  }
   if (state.selection == SelectionChoice::fixed) {
     options.fixed_frame_interval = static_cast<std::size_t>(state.frame_interval);
   }
