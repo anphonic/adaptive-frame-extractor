@@ -115,6 +115,9 @@ std::string formatTimestamp(double seconds) {
   return output.str();
 }
 
+// The GUI names a Custom selection "custom sensitivity N".
+constexpr std::string_view custom_sensitivity_prefix{"custom sensitivity "};
+
 std::string humanize(std::string value) {
   if (value.empty()) {
     return "Custom";
@@ -347,6 +350,13 @@ std::string buildSummary(
         "Selection",
         "Fixed interval (every "
             + ordinal(*process_options.fixed_frame_interval) + " frame)");
+  } else if (process_options.selection_profile.starts_with(custom_sensitivity_prefix)) {
+    summary.field(
+        "Selection",
+        "Adaptive (Custom, sensitivity "
+            + process_options.selection_profile.substr(
+                custom_sensitivity_prefix.size())
+            + ")");
   } else {
     summary.field(
         "Selection",

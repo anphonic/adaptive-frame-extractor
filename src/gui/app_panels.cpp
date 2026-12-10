@@ -173,6 +173,26 @@ ControlSidebarResult drawControlSidebar(
   profileRadio("High", SelectionChoice::high);
   ImGui::SameLine();
   profileRadio("Fixed interval", SelectionChoice::fixed);
+  profileRadio("Custom", SelectionChoice::custom);
+  ImGui::SetItemTooltip("Set the selection sensitivity yourself");
+  if (project.selection == SelectionChoice::custom) {
+    ImGui::SetNextItemWidth(
+        -(ImGui::CalcTextSize("Sensitivity").x + ImGui::GetStyle().ItemInnerSpacing.x));
+    if (ImGui::SliderInt(
+            "Sensitivity",
+            &project.sensitivity,
+            min_sensitivity,
+            max_sensitivity,
+            "%d",
+            ImGuiSliderFlags_AlwaysClamp)) {
+      result.project_changed = true;
+    }
+    ImGui::SetItemTooltip(
+        "Higher values select more keyframes. 25, 50 and 75 match Low, "
+        "Medium and High.");
+    ImGui::TextDisabled(
+        "Motion threshold %.0f px", view.custom_motion_threshold_px);
+  }
   if (project.selection == SelectionChoice::fixed) {
     ImGui::TextUnformatted("Frame ratio");
     for (const int interval : supported_frame_intervals) {

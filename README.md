@@ -55,7 +55,8 @@ Fast motion:   ●   ●   ●   ●   ●   ●   ●   ●
 
 ## Features
 
-- **Motion-adaptive keyframe extraction** with Low, Medium, and High presets
+- **Motion-adaptive keyframe extraction** with Low, Medium, and High presets,
+  or a Custom sensitivity slider that goes below Low and above High
 - **Fixed-interval extraction** when exact sampling is preferred
 - **Multiple timeline regions** to extract only useful sections of a video
 - **Manual frame extraction** from the preview
@@ -98,7 +99,7 @@ and drag **Frame Extractor.app** into **Applications**.
 
 1. Drag a video into the application.
 2. Choose an output directory.
-3. Select an adaptive preset or fixed interval.
+3. Select an adaptive preset, a Custom sensitivity, or a fixed interval.
 4. Optionally mark one or more regions on the timeline.
 5. Choose JPEG, PNG, or TIFF, and optionally 16-bit for PNG or TIFF.
 6. Click **Start extraction**.

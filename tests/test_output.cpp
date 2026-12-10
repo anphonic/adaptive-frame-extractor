@@ -351,6 +351,31 @@ TEST_CASE("output writer marks a finalized partial run as failed") {
   std::filesystem::remove_all(base);
 }
 
+TEST_CASE("summary names a custom sensitivity selection") {
+  const auto unique = std::to_string(
+      std::chrono::steady_clock::now().time_since_epoch().count());
+  const auto base = std::filesystem::temp_directory_path()
+      / ("frame_extractor_custom_sensitivity_output_test_" + unique);
+  const auto result = sampleResult();
+  const cv::Mat frame(12, 16, CV_8UC3, cv::Scalar{10, 20, 30});
+
+  fe::RunOutputWriter writer{base, fe::Config{}};
+  writer.onFrameSelected(result.selected_frames[0], frame);
+  writer.onFrameSelected(result.selected_frames[1], frame);
+  fe::ProcessOptions options;
+  options.selection_profile = "custom sensitivity 80";
+  writer.finalize(
+      "input.mov",
+      options,
+      fe::VideoInfo{},
+      result,
+      std::chrono::duration<double>{0.5});
+
+  const auto summary = readText(writer.paths().summary_path);
+  CHECK(hasSummaryField(summary, "Selection", "Adaptive (Custom, sensitivity 80)"));
+  std::filesystem::remove_all(base);
+}
+
 TEST_CASE("output writer can discard an empty run") {
   const auto unique = std::to_string(
       std::chrono::steady_clock::now().time_since_epoch().count());

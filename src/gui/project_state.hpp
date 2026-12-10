@@ -12,13 +12,20 @@
 
 namespace frame_extractor::gui {
 
-enum class SelectionChoice { low, medium, high, fixed };
+enum class SelectionChoice { low, medium, high, fixed, custom };
 
 inline constexpr std::array supported_frame_intervals{4, 6, 8, 10, 12, 16};
+
+// Custom selection sensitivity. 25, 50 and 75 reproduce the Low, Medium and
+// High profiles; values outside that span go beyond them.
+inline constexpr int min_sensitivity = 0;
+inline constexpr int max_sensitivity = 100;
+inline constexpr int default_sensitivity = 50;
 
 struct ProjectState {
   SelectionChoice selection{SelectionChoice::medium};
   int frame_interval{8};
+  int sensitivity{default_sensitivity};
   ImageFormat image_format{ImageFormat::jpg};
   // The user's 8/16 choice. It is kept while JPEG is selected so switching
   // back to PNG or TIFF restores it; see outputBitDepthForProject().
