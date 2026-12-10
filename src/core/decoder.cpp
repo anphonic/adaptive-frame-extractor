@@ -440,10 +440,14 @@ std::function<cv::Mat()> fullBgr16Renderer(
     // Accurate rounding and bit-exact mode select swscale's reference code, so
     // saved 16-bit pixels do not depend on the platform's SIMD paths. This
     // runs only for selected frames, so the slower path is not a concern.
+    // Bicubic, not bilinear: FFmpeg 8.0's swscale corrupts the green channel
+    // of 16-bit RGB output when it upsamples high-bit-depth 4:2:0 chroma
+    // bilinearly, even without resizing. Bicubic is correct on every version
+    // tested and is the better chroma filter anyway.
     return applyDisplayRotation(
         convertToBgr16Once(
             *softwareFrame(frame),
-            SWS_BILINEAR | SWS_ACCURATE_RND | SWS_BITEXACT),
+            SWS_BICUBIC | SWS_ACCURATE_RND | SWS_BITEXACT),
         rotation_degrees);
   };
 }
